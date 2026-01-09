@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Boarding Pass Scanner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    video {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 12px;
+      border: 2px solid #0f0;
+    }
+    .result {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+    .pass { color: #00ff99; }
+    .fail { color: #ff4d4d; }
+  </style>
+</head>
+
+<body>
+
+  <h2>✈ Boarding Pass Scanner</h2>
+
+  <video id="video"></video>
+
+  <div id="result" class="result">Scanning…</div>
+
+<script>
+  const video = document.getElementById('video');
+  const resultDiv = document.getElementById('result');
+
+  const codeReader = new ZXing.BrowserMultiFormatReader();
+
+  function extractData(raw) {
+    // Example input:
+    // M1FONG/CHISHING E1Q0SFK HKGAKLCX0113 015J12A0001 ...
+
+    const nameMatch = raw.match(/M1([A-Z\/]+)/);
+    const flightMatch = raw.match(/CX\d{3,4}/);
+    const seatMatch = raw.match(/\d{2}[A-Z]/);
+
+    if (!nameMatch || !flightMatch || !seatMatch) {
+      return null;
+    }
+
+    return {
+      name: nameMatch[1],
+      flight: flightMatch[0],
+      seat: seatMatch[0]
+    };
+  }
+
+  function showFail() {
+    resultDiv.innerHTML = `<div class="fail">❌ FAIL<br>Unable to extract data</div>`;
+    setTimeout(startScan, 3000);
+  }
+
+  function startScan() {
+    resultDiv.textContent = 'Scanning…';
+
+    codeReader.decodeFromVideoDevice(null, video, (result, err) => {
+      if (result) {
+        codeReader.reset();
+
+        const rawText = result.getText();
+        const data = extractData(rawText);
+
+        if (!data) {
+          showFail();
+          return;
+        }
+
+        resultDiv.innerHTML = `
+          <div class="pass">
+            ✅ PASS<br><br>
+            <b>Name:</b> ${data.name}<br>
+            <b>Flight:</b> ${data.flight}<br>
+            <b>Seat:</b> ${data.seat}
+          </div>
+        `;
+
+        setTimeout(startScan, 3000);
+      }
+    });
+  }
+
+  startScan();
+</script>
+
+</body>
+</html>
